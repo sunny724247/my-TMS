@@ -2244,6 +2244,10 @@ dialog .dh .dx:hover{background:color-mix(in srgb,var(--mut) 16%,transparent);co
 .ntcx{border:0;background:transparent;color:var(--mut);width:26px;height:26px;padding:0;border-radius:50%;font-size:16px;line-height:26px;margin:-4px -6px 0 0}
 .ntcx:hover{background:color-mix(in srgb,var(--mut) 16%,transparent);color:var(--tx)}
 #gpop.gdetail{padding-bottom:15px}
+#gpop.gdlist{display:flex;flex-direction:column;overflow:hidden;padding:15px}
+#gpop.gdlist .gph{position:static;margin:-5px -1px 8px 0}
+#gpop.gdlist .gpl{flex:1;min-height:0;overflow-y:auto;margin:-2px -4px 0;padding:2px 4px 0}
+#gpop.gdlist .gpl>.tev:last-child{margin-bottom:0}
 </style>
 </head>
 <body>
@@ -5709,7 +5713,7 @@ function taskHTML(){
   const rows=U.map(mk).join('')+(doneAll?`<div class="tkdh" data-tkdt><span>${opn?'▾':'▸'}</span> 已完成（${dFilt?D.length+'／':''}${doneAll}）</div>`+(opn?dhead+D.map(mk).join(''):''):'');
   const head=`<div class="tkr tkhd"><div></div><div class="tka"><input type="checkbox" class="tksa" data-tksa="u" title="全選"></div><div></div>${TKL.order.map(f=>hc(f,true)).join('')}</div>`;
   const G=tkGrid(),lay=JSON.stringify(TKL.order)!==JSON.stringify(['ty','tt','name','todo','s','sts','due','dis','dd'])||Object.keys(TKL.w).length;
-  return `${dl}${all.length||TKE==='new'?`<div class="tkw"><div class="tkhw"><div class="tkt" style="--tkg:${G.g};min-width:${G.mn}px">${head}</div></div><div class="tksc"><div class="tkt" style="--tkg:${G.g};min-width:${G.mn}px">${TKE==='new'?tkEditRow():''}${rows}</div>${all.length&&!L.length&&!doneAll?'<div class="mut" style="padding:14px 8px">沒有符合篩選條件的任務。</div>':''}</div></div>`:'<div class="mut">還沒有任務。按「新增任務」建立第一筆。</div>'}`;
+  return `${dl}${true?`<div class="tkw"><div class="tkhw"><div class="tkt" style="--tkg:${G.g};min-width:${G.mn}px">${head}</div></div><div class="tksc"><div class="tkt" style="--tkg:${G.g};min-width:${G.mn}px">${TKE==='new'?tkEditRow():''}${rows}</div>${all.length&&!L.length&&!doneAll?'<div class="mut" style="padding:14px 8px">沒有符合篩選條件的任務。</div>':''}${!all.length&&TKE!=='new'?'<div class="mut" style="padding:14px 8px">還沒有任務。按「新增任務」建立第一筆。</div>':''}</div></div>`:''}`;
 }
 var CW={a:null,n:0,st:0,jump:true,lock:0};
 const CRH=115;
@@ -5923,7 +5927,7 @@ function popLayout(p){
 addEventListener('resize',()=>requestAnimationFrame(()=>{const p=$('#gpop');if(p&&p._day)popLayout(p)}));
 function openDayList(cell){
   popClose();const k=cell.dataset.day,{tk,ev}=dayItems(k),p=document.createElement('div');p.id='gpop';p.className='gd gdlist';
-  p.innerHTML=`<div class="gph"><b>${esc(fy(k))}（${'日一二三四五六'[new Date(k+'T00:00:00').getDay()]}）</b><button class="gpb" data-gpx title="關閉">${IC.x}</button></div>`+tk.map(t=>tkCard(t)).join('');
+  p.innerHTML=`<div class="gph"><b>${esc(fy(k))}（${'日一二三四五六'[new Date(k+'T00:00:00').getDay()]}）</b><button class="gpb" data-gpx title="關閉">${IC.x}</button></div><div class="gpl">`+tk.map(t=>tkCard(t)).join('')+'</div>';
   p.addEventListener('click',e=>{if(e.target.closest('[data-gpx]'))return popClose();const r=e.target.closest('[data-tev]');if(r)return openDetail(r)});
   p._day=k;p._kind='list';$('#home').appendChild(p);popLayout(p);p.classList.add('pop-in');
 }
@@ -6719,7 +6723,10 @@ async function gtLoad(){
     sel.innerHTML='<option value="">（請選擇清單）</option>'+A.map(x=>`<option value="${x.id}">${esc(x.title)}</option>`).join('');
     if(A.some(x=>x.id===GT.list))sel.value=GT.list;else GT.list='';
     st.textContent=last();
-  }catch(e){st.textContent='無法載入清單：'+e.message}
+  }catch(e){
+    sel.innerHTML='<option value="">（請選擇清單）</option><option value="@default">預設清單（無法載入清單時可用）</option>';if(GT.list==='@default')sel.value='@default';
+    const m=e.message||'',h=/has not been used|disabled|SERVICE_DISABLED/i.test(m)?'　→ 請先到 Google Cloud 主控台啟用 Tasks API。':/popup/i.test(m)?'　→ 瀏覽器擋住了 Google 視窗，請允許彈出視窗後按「重新載入清單」。':e.status===403?'　→ 權限不足：請按「重新載入清單」，並在 Google 視窗勾選 Tasks 權限；同時確認已啟用 Tasks API。':'';
+    st.textContent='無法載入清單：'+m+h}
 }
 function openGt(){const d=$('#gddlg');if(d&&d.open)d.close();$('#gtdlg').showModal();gtLoad()}
 $('#gtclose').onclick=()=>$('#gtdlg').close();
@@ -6797,7 +6804,7 @@ $('#home').addEventListener('click',async e=>{
   if(tksa){const isD=tksa.dataset.tksa==='d';document.querySelectorAll('.tksel').forEach(x=>{if(x.closest('.tkr').classList.contains('dn')!==isD)return;x.checked=tksa.checked;tksa.checked?TKSEL.add(x.dataset.tksel):TKSEL.delete(x.dataset.tksel)});return tkSelUI()}
   if(e.target.closest('#tkdel')){if(!TKSEL.size)return;const n=TKSEL.size;if(await askYes('刪除任務',`確定刪除選取的 ${n} 個任務？`,'刪除')){CAL=CAL.filter(x=>!TKSEL.has(x.id));TKSEL.clear();calSave();tkRefresh()}return}
   const tkd=e.target.closest('[data-tkd]');
-  if(tkd){const dr=tkd.dataset.tkd==='__new',t=dr?TKDRAFT:CAL.find(x=>x.id===tkd.dataset.tkd);if(t){tkDone(t,tkd.checked);if(dr)tkRefresh();else{calSave();const rw=tkd.closest('.tkr');if(rw)rw.classList.toggle('dn',tkd.checked);tkd.title=tkd.checked?'取消完成':'標示完成';clearTimeout(window.TKDT);window.TKDT=setTimeout(()=>{if(!TKC)tkRefresh()},900)}}return}
+  if(tkd){const dr=tkd.dataset.tkd==='__new',t=dr?TKDRAFT:CAL.find(x=>x.id===tkd.dataset.tkd);if(t){tkDone(t,tkd.checked);if(dr)tkRefresh();else{calSave();const rw=tkd.closest('.tkr');if(rw)rw.classList.toggle('dn',tkd.checked);tkd.title=tkd.checked?'取消完成':'標示完成';clearTimeout(window.TKDT);window.TKDT=setTimeout(()=>{if(!TKC)tkRefresh()},500)}}return}
   const tkcp=e.target.closest('[data-tkcp]');
   if(tkcp){const t=CAL.find(x=>x.id===tkcp.dataset.tkcp);if(t){const o=Object.assign({},t,{id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),done:false});delete o.dd;CAL.splice(CAL.indexOf(t)+1,0,o);calSave();tkRefresh();toast('已複製任務')}return}
   const tkx=e.target.closest('[data-tkx]');
